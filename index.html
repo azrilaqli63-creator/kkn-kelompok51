@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sistem Informasi KKN Desa Manggarwetan Kelompok 51</title>
+  <!-- CDN Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Library SheetJS untuk Export File Excel -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+</head>
+<body class="bg-slate-100 font-sans min-h-screen">
+
+  <!-- ================= HALAMAN LOGIN ================= -->
+  <div id="loginPage" class="flex items-center justify-center min-h-screen p-4">
+    <div class="bg-white p-8 rounded-xl shadow-md w-full max-w-md">
+      <div class="text-center mb-6">
+        <h1 class="text-2xl font-bold text-slate-800">KKN Desa Manggarwetan</h1>
+        <p class="text-sm text-slate-500">Portal Anggota Kelompok 51</p>
+      </div>
+      <form onsubmit="handleLogin(event)" class="space-y-4">
+        <div>
+          <label class="block text-sm font-medium text-slate-700">Nama / NIM</label>
+          <input type="text" id="userInput" required class="mt-1 w-full p-2.5 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" placeholder="Masukkan Nama atau NIM">
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-slate-700">Divisi / Peran</label>
+          <select id="divisiInput" required class="mt-1 w-full p-2.5 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none bg-white">
+            <option value="" disabled selected>-- Pilih Divisi / Peran --</option>
+            <option value="Inti (Ketua/Sekre)">Inti (Ketua / Sekretaris)</option>
+            <option value="Bendahara">Bendahara (Keuangan)</option>
+            <option value="Divisi Acara">Divisi Acara</option>
+            <option value="Divisi Humas">Divisi Humas</option>
+            <option value="Divisi PDD (Pubdok)">Divisi PDD (Publikasi & Dokumentasi)</option>
+            <option value="Divisi Konsumsi">Divisi Konsumsi</option>
+          </select>
+        </div>
+        <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-2.5 rounded-lg transition mt-2">
+          Masuk
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= LAYOUT DASHBOARD ================= -->
+  <div id="appDashboard" class="hidden min-h-screen flex flex-col md:flex-row">
+    <!-- Sidebar Navigasi -->
+    <aside class="w-full md:w-64 bg-slate-900 text-slate-100 flex-shrink-0 flex flex-col">
+      <div class="p-5 border-b border-slate-800 flex items-center justify-between">
+        <div>
+          <span class="font-bold text-lg text-blue-400 block">KKN Kelompok 51</span>
+          <span id="userBadge" class="text-xs text-slate-400 block mt-1"></span>
+        </div>
+        <button onclick="handleLogout()" class="md:hidden text-xs bg-red-600 px-2.5 py-1 rounded">Keluar</button>
+      </div>
+
+      <nav class="p-4 space-y-1.5 flex-1 overflow-y-auto">
+        <div class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider px-3 mb-1">Divisi & Peran</div>
+        
+        <button onclick="switchTab('tabAcara')" class="nav-btn w-full text-left px-3.5 py-2 rounded-lg hover:bg-slate-800 transition text-sm flex items-center gap-2 bg-slate-800 text-blue-400" id="btn-tabAcara">
+          📅 <span>Divisi Acara</span>
+        </button>
+        <button onclick="switchTab('tabHumas')" class="nav-btn w-full text-left px-3.5 py-2 rounded-lg hover:bg-slate-800 transition text-sm flex items-center gap-2" id="btn-tabHumas">
+          ✉️ <span>Divisi Humas</span>
+        </button>
+        <button onclick="switchTab('tabPDD')" class="nav-btn w-full text-left px-3.5 py-2 rounded-lg hover:bg-slate-800 transition text-sm flex items-center gap-2" id="btn-tabPDD">
+          📷 <span>Divisi PDD</span>
+        </button>
+        <button onclick="switchTab('tabBendahara')" class="nav-btn w-full text-left px-3.5 py-2 rounded-lg hover:bg-slate-800 transition text-sm flex items-center gap-2" id="btn-tabBendahara">
+          💰 <span>Bendahara</span>
+        </button>
+        <button onclick="switchTab('tabKonsumsi')" class="nav-btn w-full text-left px-3.5 py-2 rounded-lg hover:bg-slate-800 transition text-sm flex items-center gap-2" id="btn-tabKonsumsi">
+          🍱 <span>Divisi Konsumsi</span>
+        </button>
+
+        <div class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider px-3 pt-4 mb-1">Umum</div>
+        <button onclick="switchTab('tabAbsensi')" class="nav-btn w-full text-left px-3.5 py-2 rounded-lg hover:bg-slate-800 transition text-sm flex items-center gap-2" id="btn-tabAbsensi">
+          ✋ <span>Absensi Presensi</span>
+        </button>
+      </nav>
+
+      <div class="hidden md:block p-4 mt-auto border-t border-slate-800">
+        <button onclick="handleLogout()" class="w-full bg-red-600 hover:bg-red-700 text-white py-2 rounded-lg text-sm transition">
+          Keluar
+        </button>
+      </div>
+    </aside>
+
+    <!-- Area Konten Utama -->
+    <main class="flex-1 p-6 overflow-y-auto">
+
+      <!-- 1. DIVISI ACARA -->
+      <section id="tabAcara" class="tab-content space-y-6">
+        <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-2xl font-bold text-slate-800">Divisi Acara - Jadwal 30 Hari</h2>
+            <p class="text-sm text-slate-500">Rangkaian agenda harian KKN Desa Manggarwetan</p>
+          </div>
+          <button onclick="exportToExcel('acaraTable', 'Rekap_Jadwal_Acara')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 w-fit">
+            📊 Download Excel
+          </button>
+        </header>
+
+        <div id="formAcara" class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-4">
+          <h3 class="font-semibold text-slate-800 text-sm" id="formAcaraTitle">Tambah / Update Agenda Acara</h3>
+          <form onsubmit="addAcara(event)" class="space-y-4">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <label class="block text-sm font-medium text-slate-700">Hari Ke- (1-30)</label>
+                <input type="number" id="acaraHari" min="1" max="30" required class="mt-1 w-full p-2 border rounded-lg outline-none focus:border-blue-500" placeholder="1">
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-slate-700">Tanggal</label>
+                <input type="date" id="acaraTanggal" required class="mt-1 w-full p-2 border rounded-lg outline-none focus:border-blue-500">
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-slate-700">Nama Agenda / Kegiatan</label>
+                <input type="text" id="acaraNama" placeholder="Contoh: Pembukaan KKN" required class="mt-1 w-full p-2 border rounded-lg outline-none focus:border-blue-500">
+              </div>
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-slate-700">Keterangan / Lokasi</label>
+              <input type="text" id="acaraKet" placeholder="Contoh: Balai Desa - 08.00 WIB" required class="mt-1 w-full p-2 border rounded-lg outline-none focus:border-blue-500">
+            </div>
+            <div class="flex gap-2">
+              <button type="submit" id="btnSimpanAcara" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 text-sm font-medium">Simpan Agenda</button>
+              <button type="button" onclick="resetFormAcara()" id="btnBatalAcara" class="hidden bg-slate-200 text-slate-700 px-4 py-2 rounded-lg hover:bg-slate-300 text-sm font-medium">Batal Edit</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+          <table id="acaraTable" class="w-full text-left border-collapse">
+            <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 text-xs uppercase">
+              <tr>
+                <th class="p-3 w-24">Hari Ke-</th>
+                <th class="p-3 w-36">Tanggal</th>
+                <th class="p-3">Nama Kegiatan</th>
+                <th class="p-3">Keterangan / Lokasi</th>
+                <th class="p-3 w-28 text-center action-col">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="acaraBody" class="divide-y divide-slate-100 text-sm text-slate-700"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 2. DIVISI HUMAS -->
+      <section id="tabHumas" class="tab-content hidden space-y-6">
+        <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-2xl font-bold text-slate-800">Divisi Humas - Surat & Perizinan</h2>
+            <p class="text-sm text-slate-500">Rekapitulasi persuratan dan perizinan pihak eksternal/desa</p>
+          </div>
+          <button onclick="exportToExcel('humasTable', 'Rekap_Humas_Surat')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 w-fit">
+            📊 Download Excel
+          </button>
+        </header>
+
+        <div id="formHumas" class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-4">
+          <h3 class="font-semibold text-slate-800 text-sm">Tambah Surat / Izin</h3>
+          <form onsubmit="addHumas(event)" class="space-y-4">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <label class="block text-sm font-medium text-slate-700">No. Surat / Dokumen</label>
+                <input type="text" id="humasNo" placeholder="001/KKN51/VII/2026" required class="mt-1 w-full p-2 border rounded-lg outline-none focus:border-blue-500">
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-slate-700">Perihal / Tujuan</label>
+                <input type="text" id="humasTujuan" placeholder="Izin Tempat Balai Desa" required class="mt-1 w-full p-2 border rounded-lg outline-none focus:border-blue-500">
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-slate-700">Status</label>
+                <select id="humasStatus" class="mt-1 w-full p-2 border rounded-lg outline-none focus:border-blue-500 bg-white">
+                  <option value="Terkirim">Terkirim</option>
+                  <option value="Disetujui">Disetujui</option>
+                  <option value="Proses">Proses</option>
+                </select>
+              </div>
+            </div>
+            <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 text-sm font-medium">Tambah Data Surat</button>
+          </form>
+        </div>
+
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+          <table id="humasTable" class="w-full text-left border-collapse">
+            <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 text-xs uppercase">
+              <tr>
+                <th class="p-3">No. Surat</th>
+                <th class="p-3">Perihal / Tujuan</th>
+                <th class="p-3">Status Surat</th>
+              </tr>
+            </thead>
+            <tbody id="humasBody" class="divide-y divide-slate-100 text-sm text-slate-700"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 3. DIVISI PDD -->
+      <section id="tabPDD" class="tab-content hidden space-y-6">
+        <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-2xl font-bold text-slate-800">Divisi PDD - Link Dokumentasi</h2>
+            <p class="text-sm text-slate-500">Arsip link foto, video, dan pubdok kegiatan KKN</p>
+          </div>
+          <button onclick="exportToExcel('pddTable', 'Rekap_PDD_Dokumentasi')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 w-fit">
+            📊 Download Excel
+          </button>
+        </header>
+
+        <div id="formPDD" class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-4">
+          <h3 class="font-semibold text-slate-800 text-sm">Tambah Link Dokumentasi</h3>
+          <form onsubmit="addPDD(event)" class="space-y-4">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-sm font-medium text-slate-700">Nama Kegiatan</label>
+                <input type="text" id="pddKegiatan" placeholder="Kerja Bakti Balai Desa" required class="mt-1 w-full p-2 border rounded-lg outline-none focus:border-blue-500">
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-slate-700">Link Drive / Medsos</label>
+                <input type="url" id="pddLink" placeholder="https://drive.google.com/..." required class="mt-1 w-full p-2 border rounded-lg outline-none focus:border-blue-500">
+              </div>
+            </div>
+            <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 text-sm font-medium">Simpan Link</button>
+          </form>
+        </div>
+
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+          <table id="pddTable" class="w-full text-left border-collapse">
+            <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 text-xs uppercase">
+              <tr>
+                <th class="p-3">Nama Kegiatan</th>
+                <th class="p-3">Tautan / Link Google Drive</th>
+              </tr>
+            </thead>
+            <tbody id="pddBody" class="divide-y divide-slate-100 text-sm text-slate-700"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 4. BENDAHARA (KEUANGAN & ANGGARAN) -->
+      <section id="tabBendahara" class="tab-content hidden space-y-6">
+        <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-2xl font-bold text-slate-800">Bendahara - Laporan Keuangan KKN</h2>
+            <p class="text-sm text-slate-500">Catatan Kas Pemasukan dan Pengeluaran Kelompok 51</p>
+          </div>
+          <button onclick="exportToExcel('bendaharaTable', 'Laporan_Keuangan_Bendahara')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 w-fit">
+            📊 Download Excel
+          </button>
+        </header>
+
+        <!-- Card Ringkasan Kas -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="bg-emerald-50 border border-emerald-200 p-4 rounded-xl">
+            <span class="text-xs font-semibold text-emerald-600 uppercase">Total Pemasukan</span>
+            <div id="statPemasukan" class="text-2xl font-bold text-emerald-700 mt-1">Rp 0</div>
+          </div>
+          <div class="bg-rose-50 border border-rose-200 p-4 rounded-xl">
+            <span class="text-xs font-semibold text-rose-600 uppercase">Total Pengeluaran</span>
+            <div id="statPengeluaran" class="text-2xl font-bold text-rose-700 mt-1">Rp 0</div>
+          </div>
+          <div class="bg-blue-50 border border-blue-200 p-4 rounded-xl">
+            <span class="text-xs font-semibold text-blue-600 uppercase">Sisa Saldo Kas</span>
+            <div id="statSaldo" class="text-2xl font-bold text-blue-700 mt-1">Rp 0</div>
+          </div>
+        </div>
+
+        <div id="formBendahara" class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-4">
+          <h3 class="font-semibold text-slate-800 text-sm">Catat Transaksi Keuangan</h3>
+          <form onsubmit="addBendahara(event)" class="space-y-4">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+              <div>
+                <label class="block text-sm font-medium text-slate-700">Tanggal Transaksi</label>
+                <input type="date" id="kasTanggal" required class="mt-1 w-full p-2 border rounded-lg outline-none focus:border-blue-500">
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-slate-700">Jenis Transaksi</label>
+                <select id="kasJenis" required class="mt-1 w-full p-2 border rounded-lg outline-none focus:border-blue-500 bg-white">
+                  <option value="Pemasukan">Pemasukan (+)</option>
+                  <option value="Pengeluaran">Pengeluaran (-)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-slate-700">Keterangan / Uraian</label>
+                <input type="text" id="kasKet" placeholder="Contoh: Iuran Kas / Beli Perlengkapan" required class="mt-1 w-full p-2 border rounded-lg outline-none focus:border-blue-500">
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-slate-700">Nominal (Rp)</label>
+                <input type="number" id="kasNominal" placeholder="100000" required class="mt-1 w-full p-2 border rounded-lg outline-none focus:border-blue-500">
+              </div>
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-slate-700">Link Nota / Bukti Pembayaran (Opsional)</label>
+              <input type="url" id="kasNota" placeholder="https://drive.google.com/..." class="mt-1 w-full p-2 border rounded-lg outline-none focus:border-blue-500">
+            </div>
+            <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 text-sm font-medium">Catat Transaksi</button>
+          </form>
+        </div>
+
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+          <table id="bendaharaTable" class="w-full text-left border-collapse">
+            <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 text-xs uppercase">
+              <tr>
+                <th class="p-3 w-32">Tanggal</th>
+                <th class="p-3">Uraian / Keterangan</th>
+                <th class="p-3 w-32">Jenis</th>
+                <th class="p-3 text-right">Nominal (Rp)</th>
+                <th class="p-3 w-28 text-center">Bukti Nota</th>
+                <th class="p-3 w-20 text-center action-col-bendahara">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="bendaharaBody" class="divide-y divide-slate-100 text-sm text-slate-700"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 5. DIVISI KONSUMSI -->
+      <section id="tabKonsumsi" class="tab-content hidden space-y-6">
+        <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-2xl font-bold text-slate-800">Divisi Konsumsi - Jadwal & Anggaran Makan</h2>
+            <p class="text-sm text-slate-500">Rencana konsumsi harian dan belanja piket</p>
+          </div>
+          <button onclick="exportToExcel('konsumsiTable', 'Rekap_Konsumsi')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 w-fit">
+            📊 Download Excel
+          </button>
+        </header>
+
+        <div id="formKonsumsi" class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-4">
+          <h3 class="font-semibold text-slate-800 text-sm">Tambah / Update Menu Konsumsi</h3>
+          <form onsubmit="addKonsumsi(event)" class="space-y-4">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <label class="block text-sm font-medium text-slate-700">Tanggal / Hari</label>
+                <input type="text" id="konsumsiTanggal" placeholder="Senin, 10 Agustus" required class="mt-1 w-full p-2 border rounded-lg outline-none focus:border-blue-500">
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-slate-700">Menu Makan</label>
+                <input type="text" id="konsumsiMenu" placeholder="Ayam Goreng + Sayur Sop" required class="mt-1 w-full p-2 border rounded-lg outline-none focus:border-blue-500">
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-slate-700">Estimasi Biaya (Rp)</label>
+                <input type="number" id="konsumsiBiaya" placeholder="50000" required class="mt-1 w-full p-2 border rounded-lg outline-none focus:border-blue-500">
+              </div>
+            </div>
+            <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 text-sm font-medium">Simpan Data Konsumsi</button>
+          </form>
+        </div>
+
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+          <table id="konsumsiTable" class="w-full text-left border-collapse">
+            <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 text-xs uppercase">
+              <tr>
+                <th class="p-3">Tanggal / Hari</th>
+                <th class="p-3">Menu Makan</th>
+                <th class="p-3">Biaya</th>
+              </tr>
+            </thead>
+            <tbody id="konsumsiBody" class="divide-y divide-slate-100 text-sm text-slate-700"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 6. ABSENSI -->
+      <section id="tabAbsensi" class="tab-content hidden space-y-6">
+        <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-2xl font-bold text-slate-800">Absensi Kehadiran Anggota</h2>
+            <p class="text-sm text-slate-500">Rekapitulasi presensi harian kelompok 51</p>
+          </div>
+          <button onclick="exportToExcel('absensiTable', 'Rekap_Absensi_KKN')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 w-fit">
+            📊 Download Excel
+          </button>
+        </header>
+
+        <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-4">
+          <div class="flex flex-col md:flex-row gap-4 items-end">
+            <div class="flex-1 w-full">
+              <label class="block text-sm font-medium text-slate-700">Nama Anggota</label>
+              <input type="text" id="absensiNama" placeholder="Nama Mahasiswa" class="mt-1 w-full p-2 border rounded-lg outline-none focus:border-blue-500">
+            </div>
+            <div class="w-full md:w-48">
+              <label class="block text-sm font-medium text-slate-700">Status Kehadiran</label>
+              <select id="absensiStatus" class="mt-1 w-full p-2 border rounded-lg outline-none focus:border-blue-500 bg-white">
+                <option value="Hadir">Hadir</option>
+                <option value="Izin">Izin</option>
+                <option value="Sakit">Sakit</option>
+              </select>
+            </div>
+            <button onclick="recordAbsensi()" class="bg-emerald-600 text-white px-4 py-2 rounded-lg hover:bg-emerald-700 text-sm font-medium w-full md:w-auto">
+              Simpan Presensi
+            </button>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+          <table id="absensiTable" class="w-full text-left border-collapse">
+            <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 text-xs uppercase">
+              <tr>
+                <th class="p-3">Waktu</th>
+                <th class="p-3">Nama Anggota</th>
+                <th class="p-3">Status</th>
+              </tr>
+            </thead>
+            <tbody id="absensiBody" class="divide-y divide-slate-100 text-sm text-slate-700"></tbody>
+          </table>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- JavaScript Logika Aplikasi -->
+  <script>
+    let currentUserDivisi = "";
+
+    // Data Storage (Local Storage)
+    let db = {
+      acara: JSON.parse(localStorage.getItem('kkn_acara')) || [],
+      humas: JSON.parse(localStorage.getItem('kkn_humas')) || [],
+      pdd: JSON.parse(localStorage.getItem('kkn_pdd')) || [],
+      bendahara: JSON.parse(localStorage.getItem('kkn_bendahara')) || [],
+      konsumsi: JSON.parse(localStorage.getItem('kkn_konsumsi')) || [],
+      absensi: JSON.parse(localStorage.getItem('kkn_absensi')) || []
+    };
+
+    // Auto Template 30 Hari Acara jika belum ada
+    if (db.acara.length === 0) {
+      for (let i = 1; i <= 30; i++) {
+        db.acara.push({ hari: i, tanggal: "-", nama: "-", keterangan: "-" });
+      }
+      localStorage.setItem('kkn_acara', JSON.stringify(db.acara));
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      renderAllTables();
+    });
+
+    function renderAllTables() {
+      const canEditAcara = currentUserDivisi.includes('Acara') || currentUserDivisi.includes('Inti');
+      const canEditBendahara = currentUserDivisi.includes('Bendahara') || currentUserDivisi.includes('Inti');
+
+      // 1. Acara
+      db.acara.sort((a, b) => a.hari - b.hari);
+      document.getElementById('acaraBody').innerHTML = db.acara.map(item => `
+        <tr class="hover:bg-slate-50">
+          <td class="p-3 font-bold text-blue-600">Hari ${item.hari}</td>
+          <td class="p-3 text-slate-600">${item.tanggal}</td>
+          <td class="p-3 font-medium text-slate-900">${item.nama}</td>
+          <td class="p-3 text-slate-500">${item.keterangan}</td>
+          <td class="p-3 text-center action-col ${canEditAcara ? '' : 'hidden'}">
+            <div class="flex items-center justify-center gap-1.5">
+              <button onclick="editAcara(${item.hari})" class="px-2 py-1 bg-blue-100 text-blue-700 hover:bg-blue-200 rounded text-xs font-semibold">Edit</button>
+              <button onclick="deleteAcara(${item.hari})" class="px-2 py-1 bg-rose-100 text-rose-700 hover:bg-rose-200 rounded text-xs font-semibold">Hapus</button>
+            </div>
+          </td>
+        </tr>
+      `).join('');
+
+      const actionHeaders = document.querySelectorAll('.action-col');
+      actionHeaders.forEach(el => {
+        if (canEditAcara) el.classList.remove('hidden');
+        else el.classList.add('hidden');
+      });
+
+      // 2. Humas
+      document.getElementById('humasBody').innerHTML = db.humas.map(item => `
+        <tr>
+          <td class="p-3 font-medium text-slate-900">${item.no}</td>
+          <td class="p-3">${item.tujuan}</td>
+          <td class="p-3"><span class="px-2 py-1 bg-blue-100 text-blue-800 rounded text-xs font-semibold">${item.status}</span></td>
+        </tr>
+      `).join('');
+
+      // 3. PDD
+      document.getElementById('pddBody').innerHTML = db.pdd.map(item => `
+        <tr>
+          <td class="p-3 font-medium text-slate-900">${item.kegiatan}</td>
+          <td class="p-3"><a href="${item.link}" target="_blank" class="text-blue-600 underline font-medium">${item.link}</a></td>
+        </tr>
+      `).join('');
+
+      // 4. Bendahara (Keuangan)
+      let totalMasuk = 0;
+      let totalKeluar = 0;
+
+      document.getElementById('bendaharaBody').innerHTML = db.bendahara.map((item, index) => {
+        const isMasuk = item.jenis === 'Pemasukan';
+        if (isMasuk) totalMasuk += parseInt(item.nominal);
+        else totalKeluar += parseInt(item.nominal);
+
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="p-3 text-slate-600">${item.tanggal}</td>
+            <td class="p-3 font-medium text-slate-900">${item.keterangan}</td>
+            <td class="p-3">
+              <span class="px-2 py-1 ${isMasuk ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'} rounded text-xs font-semibold">
+                ${item.jenis}
+              </span>
+            </td>
+            <td class="p-3 text-right font-semibold ${isMasuk ? 'text-emerald-600' : 'text-rose-600'}">
+              ${isMasuk ? '+' : '-'} Rp ${parseInt(item.nominal).toLocaleString('id-ID')}
+            </td>
+            <td class="p-3 text-center">
+              ${item.nota ? `<a href="${item.nota}" target="_blank" class="text-blue-600 underline text-xs">Lihat Nota</a>` : '-'}
+            </td>
+            <td class="p-3 text-center action-col-bendahara ${canEditBendahara ? '' : 'hidden'}">
+              <button onclick="deleteBendahara(${index})" class="px-2 py-1 bg-rose-100 text-rose-700 hover:bg-rose-200 rounded text-xs font-semibold">Hapus</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      // Format Angka Ringkasan Kas
+      document.getElementById('statPemasukan').innerText = `Rp ${totalMasuk.toLocaleString('id-ID')}`;
+      document.getElementById('statPengeluaran').innerText = `Rp ${totalKeluar.toLocaleString('id-ID')}`;
+      document.getElementById('statSaldo').innerText = `Rp ${(totalMasuk - totalKeluar).toLocaleString('id-ID')}`;
+
+      const bendaharaHeaders = document.querySelectorAll('.action-col-bendahara');
+      bendaharaHeaders.forEach(el => {
+        if (canEditBendahara) el.classList.remove('hidden');
+        else el.classList.add('hidden');
+      });
+
+      // 5. Konsumsi
+      document.getElementById('konsumsiBody').innerHTML = db.konsumsi.map(item => `
+        <tr>
+          <td class="p-3 font-medium text-slate-900">${item.tanggal}</td>
+          <td class="p-3">${item.menu}</td>
+          <td class="p-3 font-semibold text-emerald-600">Rp ${item.biaya}</td>
+        </tr>
+      `).join('');
+
+      // 6. Absensi
+      document.getElementById('absensiBody').innerHTML = db.absensi.map(item => {
+        let badgeColor = "bg-emerald-100 text-emerald-800";
+        if (item.status === 'Izin') badgeColor = "bg-blue-100 text-blue-800";
+        if (item.status === 'Sakit') badgeColor = "bg-rose-100 text-rose-800";
+        return `
+          <tr>
+            <td class="p-3 text-slate-500">${item.time}</td>
+            <td class="p-3 font-medium text-slate-900">${item.nama}</td>
+            <td class="p-3"><span class="px-2 py-1 ${badgeColor} rounded text-xs font-semibold">${item.status}</span></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function handleLogin(event) {
+      event.preventDefault();
+      const name = document.getElementById('userInput').value;
+      currentUserDivisi = document.getElementById('divisiInput').value;
+
+      document.getElementById('userBadge').innerText = `${name} (${currentUserDivisi})`;
+      document.getElementById('loginPage').classList.add('hidden');
+      document.getElementById('appDashboard').classList.remove('hidden');
+      document.getElementById('absensiNama').value = name;
+
+      checkAccessControl();
+      renderAllTables();
+    }
+
+    function checkAccessControl() {
+      const isInti = currentUserDivisi.includes('Inti');
+
+      toggleForm('formAcara', isInti || currentUserDivisi.includes('Acara'));
+      toggleForm('formHumas', isInti || currentUserDivisi.includes('Humas'));
+      toggleForm('formPDD', isInti || currentUserDivisi.includes('PDD'));
+      toggleForm('formBendahara', isInti || currentUserDivisi.includes('Bendahara'));
+      toggleForm('formKonsumsi', isInti || currentUserDivisi.includes('Konsumsi'));
+    }
+
+    function toggleForm(formId, canEdit) {
+      const form = document.getElementById(formId);
+      if (canEdit) form.classList.remove('hidden');
+      else form.classList.add('hidden');
+    }
+
+    function handleLogout() {
+      document.getElementById('appDashboard').classList.add('hidden');
+      document.getElementById('loginPage').classList.remove('hidden');
+    }
+
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+      document.getElementById(tabId).classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('bg-slate-800', 'text-blue-400'));
+      document.getElementById('btn-' + tabId).classList.add('bg-slate-800', 'text-blue-400');
+    }
+
+    // Aksi Divisi Acara
+    function addAcara(event) {
+      event.preventDefault();
+      const hariNum = parseInt(document.getElementById('acaraHari').value);
+      const index = db.acara.findIndex(i => i.hari === hariNum);
+      const data = {
+        hari: hariNum,
+        tanggal: document.getElementById('acaraTanggal').value,
+        nama: document.getElementById('acaraNama').value,
+        keterangan: document.getElementById('acaraKet').value
+      };
+
+      if (index !== -1) db.acara[index] = data;
+      else db.acara.push(data);
+
+      localStorage.setItem('kkn_acara', JSON.stringify(db.acara));
+      renderAllTables();
+      resetFormAcara();
+    }
+
+    function editAcara(hari) {
+      const item = db.acara.find(i => i.hari === hari);
+      if (item) {
+        document.getElementById('acaraHari').value = item.hari;
+        document.getElementById('acaraTanggal').value = item.tanggal !== '-' ? item.tanggal : '';
+        document.getElementById('acaraNama').value = item.nama !== '-' ? item.nama : '';
+        document.getElementById('acaraKet').value = item.keterangan !== '-' ? item.keterangan : '';
+
+        document.getElementById('formAcaraTitle').innerText = `Edit Agenda Hari ke-${hari}`;
+        document.getElementById('btnSimpanAcara').innerText = 'Update Agenda';
+        document.getElementById('btnBatalAcara').classList.remove('hidden');
+        document.getElementById('formAcara').scrollIntoView({ behavior: 'smooth' });
+      }
+    }
+
+    function deleteAcara(hari) {
+      if (confirm(`Apakah Anda yakin ingin menghapus agenda Hari ke-${hari}?`)) {
+        const index = db.acara.findIndex(i => i.hari === hari);
+        if (index !== -1) {
+          db.acara[index] = { hari: hari, tanggal: "-", nama: "-", keterangan: "-" };
+          localStorage.setItem('kkn_acara', JSON.stringify(db.acara));
+          renderAllTables();
+        }
+      }
+    }
+
+    function resetFormAcara() {
+      document.getElementById('acaraHari').value = '';
+      document.getElementById('acaraTanggal').value = '';
+      document.getElementById('acaraNama').value = '';
+      document.getElementById('acaraKet').value = '';
+
+      document.getElementById('formAcaraTitle').innerText = 'Tambah / Update Agenda Acara';
+      document.getElementById('btnSimpanAcara').innerText = 'Simpan Agenda';
+      document.getElementById('btnBatalAcara').classList.add('hidden');
+    }
+
+    // Aksi Bendahara
+    function addBendahara(event) {
+      event.preventDefault();
+      db.bendahara.unshift({
+        tanggal: document.getElementById('kasTanggal').value,
+        jenis: document.getElementById('kasJenis').value,
+        keterangan: document.getElementById('kasKet').value,
+        nominal: document.getElementById('kasNominal').value,
+        nota: document.getElementById('kasNota').value
+      });
+      localStorage.setItem('kkn_bendahara', JSON.stringify(db.bendahara));
+      renderAllTables();
+      event.target.reset();
+    }
+
+    function deleteBendahara(index) {
+      if (confirm("Hapus catatan transaksi ini?")) {
+        db.bendahara.splice(index, 1);
+        localStorage.setItem('kkn_bendahara', JSON.stringify(db.bendahara));
+        renderAllTables();
+      }
+    }
+
+    // Submit Actions per Divisi Lainnya
+    function addHumas(event) {
+      event.preventDefault();
+      db.humas.unshift({
+        no: document.getElementById('humasNo').value,
+        tujuan: document.getElementById('humasTujuan').value,
+        status: document.getElementById('humasStatus').value
+      });
+      localStorage.setItem('kkn_humas', JSON.stringify(db.humas));
+      renderAllTables();
+      event.target.reset();
+    }
+
+    function addPDD(event) {
+      event.preventDefault();
+      db.pdd.unshift({
+        kegiatan: document.getElementById('pddKegiatan').value,
+        link: document.getElementById('pddLink').value
+      });
+      localStorage.setItem('kkn_pdd', JSON.stringify(db.pdd));
+      renderAllTables();
+      event.target.reset();
+    }
+
+    function addKonsumsi(event) {
+      event.preventDefault();
+      const biaya = parseInt(document.getElementById('konsumsiBiaya').value).toLocaleString('id-ID');
+      db.konsumsi.unshift({
+        tanggal: document.getElementById('konsumsiTanggal').value,
+        menu: document.getElementById('konsumsiMenu').value,
+        biaya: biaya
+      });
+      localStorage.setItem('kkn_konsumsi', JSON.stringify(db.konsumsi));
+      renderAllTables();
+      event.target.reset();
+    }
+
+    function recordAbsensi() {
+      const nama = document.getElementById('absensiNama').value;
+      const status = document.getElementById('absensiStatus').value;
+      if (!nama) return alert("Masukkan nama!");
+
+      const now = new Date();
+      const timeStr = `${now.toLocaleDateString('id-ID')} ${now.toLocaleTimeString('id-ID', {hour: '2-digit', minute:'2-digit'})}`;
+
+      db.absensi.unshift({ time: timeStr, nama, status });
+      localStorage.setItem('kkn_absensi', JSON.stringify(db.absensi));
+      renderAllTables();
+    }
+
+    function exportToExcel(tableID, filename) {
+      const table = document.getElementById(tableID);
+      const wb = XLSX.utils.table_to_book(table, {sheet: "Sheet1"});
+      XLSX.writeFile(wb, `${filename}.xlsx`);
+    }
+  </script>
+</body>
+</html>
