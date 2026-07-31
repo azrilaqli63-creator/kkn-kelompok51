@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sistem Informasi KKN Desa Manggarwetan Kelompok 51</title>
+  <!-- CDN Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Library SheetJS untuk Export File Excel -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+</head>
+<body class="bg-slate-100 font-sans min-h-screen">
+
+  <!-- ================= HALAMAN LOGIN ================= -->
+  <div id="loginPage" class="flex items-center justify-center min-h-screen p-4">
+    <div class="bg-white p-8 rounded-xl shadow-md w-full max-w-md">
+      <div class="text-center mb-6">
+        <h1 class="text-2xl font-bold text-slate-800">KKN Desa Manggarwetan</h1>
+        <p class="text-sm text-slate-500">Portal Anggota Kelompok 51</p>
+      </div>
+      <form onsubmit="handleLogin(event)" class="space-y-4">
+        <div>
+          <label class="block text-sm font-medium text-slate-700">Nama / NIM</label>
+          <input type="text" id="userInput" required class="mt-1 w-full p-2.5 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" placeholder="Masukkan Nama atau NIM">
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-slate-700">Divisi</label>
+          <select id="divisiInput" required class="mt-1 w-full p-2.5 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none bg-white">
+            <option value="" disabled selected>-- Pilih Divisi --</option>
+            <option value="Inti (Ketua/Sekre/Bendahara)">Inti (Ketua / Sekretaris / Bendahara)</option>
+            <option value="Divisi Acara">Divisi Acara</option>
+            <option value="Divisi Humas">Divisi Humas</option>
+            <option value="Divisi PDD (Pubdok)">Divisi PDD (Publikasi & Dokumentasi)</option>
+            <option value="Divisi Logistik & Perlengkapan">Divisi Logistik & Perlengkapan</option>
+            <option value="Divisi Konsumsi">Divisi Konsumsi</option>
+          </select>
+        </div>
+        <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-2.5 rounded-lg transition mt-2">
+          Masuk
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= LAYOUT DASHBOARD ================= -->
+  <div id="appDashboard" class="hidden min-h-screen flex flex-col md:flex-row">
+    <!-- Sidebar Navigasi -->
+    <aside class="w-full md:w-64 bg-slate-900 text-slate-100 flex-shrink-0 flex flex-col">
+      <div class="p-5 border-b border-slate-800 flex items-center justify-between">
+        <div>
+          <span class="font-bold text-lg text-blue-400 block">KKN Kelompok 51</span>
+          <span id="userBadge" class="text-xs text-slate-400 block mt-1"></span>
+        </div>
+        <button onclick="handleLogout()" class="md:hidden text-xs bg-red-600 px-2.5 py-1 rounded">Keluar</button>
+      </div>
+      <nav class="p-4 space-y-2 flex-1">
+        <button onclick="switchTab('tabJadwal')" class="nav-btn w-full text-left px-4 py-2.5 rounded-lg hover:bg-slate-800 transition bg-slate-800 text-blue-400" id="btn-tabJadwal">
+          📅 Jadwal Acara (30 Hari)
+        </button>
+        <button onclick="switchTab('tabAbsensi')" class="nav-btn w-full text-left px-4 py-2.5 rounded-lg hover:bg-slate-800 transition" id="btn-tabAbsensi">
+          ✋ Absensi Presensi
+        </button>
+      </nav>
+      <div class="hidden md:block p-4 mt-auto border-t border-slate-800">
+        <button onclick="handleLogout()" class="w-full bg-red-600 hover:bg-red-700 text-white py-2 rounded-lg text-sm transition">
+          Keluar
+        </button>
+      </div>
+    </aside>
+
+    <!-- Area Konten Utama -->
+    <main class="flex-1 p-6 overflow-y-auto">
+
+      <!-- 1. JADWAL ACARA 30 HARI -->
+      <section id="tabJadwal" class="tab-content space-y-6">
+        <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-2xl font-bold text-slate-800">Jadwal Acara KKN (30 Hari)</h2>
+            <p class="text-sm text-slate-500">Rangkaian agenda dan kegiatan KKN Desa Manggarwetan</p>
+          </div>
+          <button onclick="exportToExcel('jadwalTable', 'Jadwal_Acara_KKN_30_Hari')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 w-fit">
+            📊 Download Excel
+          </button>
+        </header>
+
+        <!-- Form Tambah/Edit (Hanya untuk Divisi Acara / Inti) -->
+        <div id="formAcaraContainer" class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-4">
+          <h3 class="font-semibold text-slate-800 text-sm">Tambah / Update Agenda Acara</h3>
+          <form onsubmit="addJadwal(event)" class="space-y-4">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <label class="block text-sm font-medium text-slate-700">Hari Ke- (1 - 30)</label>
+                <input type="number" id="jadwalHari" min="1" max="30" required class="mt-1 w-full p-2 border rounded-lg outline-none focus:border-blue-500" placeholder="1">
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-slate-700">Tanggal</label>
+                <input type="date" id="jadwalTanggal" required class="mt-1 w-full p-2 border rounded-lg outline-none focus:border-blue-500">
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-slate-700">Nama Acara / Kegiatan</label>
+                <input type="text" id="jadwalNama" placeholder="Contoh: Pembukaan & Sosialisasi" required class="mt-1 w-full p-2 border rounded-lg outline-none focus:border-blue-500">
+              </div>
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-slate-700">Keterangan / Lokasi</label>
+              <input type="text" id="jadwalKet" placeholder="Contoh: Balai Desa, Pukul 09.00 WIB" required class="mt-1 w-full p-2 border rounded-lg outline-none focus:border-blue-500">
+            </div>
+            <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 text-sm font-medium">Simpan Agenda</button>
+          </form>
+        </div>
+
+        <!-- Info jika bukan Divisi Acara -->
+        <div id="readOnlyNotice" class="hidden bg-amber-50 border border-amber-200 text-amber-800 p-4 rounded-xl text-sm">
+          🔒 <b>Mode Lihat Saja:</b> Pengisian dan perubahan Jadwal Acara hanya dapat dilakukan oleh **Divisi Acara**.
+        </div>
+
+        <!-- Tabel Jadwal 30 Hari -->
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+          <table id="jadwalTable" class="w-full text-left border-collapse">
+            <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 text-xs uppercase">
+              <tr>
+                <th class="p-3 w-24">Hari Ke-</th>
+                <th class="p-3 w-36">Tanggal</th>
+                <th class="p-3">Nama Acara / Kegiatan</th>
+                <th class="p-3">Keterangan / Lokasi</th>
+              </tr>
+            </thead>
+            <tbody id="jadwalBody" class="divide-y divide-slate-100 text-sm text-slate-700"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 2. ABSENSI -->
+      <section id="tabAbsensi" class="tab-content hidden space-y-6">
+        <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-2xl font-bold text-slate-800">Absensi Kehadiran Anggota</h2>
+            <p class="text-sm text-slate-500">Rekapitulasi presensi harian kelompok 51</p>
+          </div>
+          <button onclick="exportToExcel('absensiTable', 'Rekap_Absensi_KKN')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 w-fit">
+            📊 Download Excel
+          </button>
+        </header>
+
+        <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-4">
+          <div class="flex flex-col md:flex-row gap-4 items-end">
+            <div class="flex-1 w-full">
+              <label class="block text-sm font-medium text-slate-700">Nama Anggota</label>
+              <input type="text" id="absensiNama" placeholder="Nama Mahasiswa" class="mt-1 w-full p-2 border rounded-lg outline-none focus:border-blue-500">
+            </div>
+            <div class="w-full md:w-48">
+              <label class="block text-sm font-medium text-slate-700">Status Kehadiran</label>
+              <select id="absensiStatus" class="mt-1 w-full p-2 border rounded-lg outline-none focus:border-blue-500 bg-white">
+                <option value="Hadir">Hadir</option>
+                <option value="Izin">Izin</option>
+                <option value="Sakit">Sakit</option>
+              </select>
+            </div>
+            <button onclick="recordAbsensi()" class="bg-emerald-600 text-white px-4 py-2 rounded-lg hover:bg-emerald-700 text-sm font-medium w-full md:w-auto">
+              Simpan Presensi
+            </button>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+          <table id="absensiTable" class="w-full text-left border-collapse">
+            <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 text-xs uppercase">
+              <tr>
+                <th class="p-3">Waktu</th>
+                <th class="p-3">Nama Anggota</th>
+                <th class="p-3">Status</th>
+              </tr>
+            </thead>
+            <tbody id="absensiBody" class="divide-y divide-slate-100 text-sm text-slate-700"></tbody>
+          </table>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- JavaScript Logika Aplikasi -->
+  <script>
+    let currentUserDivisi = "";
+
+    // Inisialisasi Data Storage
+    let db = {
+      jadwal: JSON.parse(localStorage.getItem('kkn_jadwal_30hari')) || [],
+      absensi: JSON.parse(localStorage.getItem('kkn_absensi')) || []
+    };
+
+    // Jika data jadwal masih kosong, buatkan template otomatis untuk 30 Hari
+    if (db.jadwal.length === 0) {
+      for (let i = 1; i <= 30; i++) {
+        db.jadwal.push({
+          hari: i,
+          tanggal: "-",
+          nama: "-",
+          keterangan: "-"
+        });
+      }
+      localStorage.setItem('kkn_jadwal_30hari', JSON.stringify(db.jadwal));
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      renderAllTables();
+    });
+
+    function renderAllTables() {
+      // Sort berdasarkan Hari Ke- (1 sampai 30)
+      db.jadwal.sort((a, b) => a.hari - b.hari);
+
+      // Render Tabel Jadwal Acara
+      const jadwalBody = document.getElementById('jadwalBody');
+      jadwalBody.innerHTML = db.jadwal.map(item => `
+        <tr class="hover:bg-slate-50">
+          <td class="p-3 font-bold text-blue-600">Hari ${item.hari}</td>
+          <td class="p-3 text-slate-600">${item.tanggal}</td>
+          <td class="p-3 font-medium text-slate-900">${item.nama}</td>
+          <td class="p-3 text-slate-500">${item.keterangan}</td>
+        </tr>
+      `).join('');
+
+      // Render Tabel Absensi
+      const absensiBody = document.getElementById('absensiBody');
+      absensiBody.innerHTML = db.absensi.map(item => {
+        let badgeColor = "bg-emerald-100 text-emerald-800";
+        if (item.status === 'Izin') badgeColor = "bg-blue-100 text-blue-800";
+        if (item.status === 'Sakit') badgeColor = "bg-rose-100 text-rose-800";
+        return `
+          <tr>
+            <td class="p-3 text-slate-500">${item.time}</td>
+            <td class="p-3 font-medium text-slate-900">${item.nama}</td>
+            <td class="p-3"><span class="px-2 py-1 ${badgeColor} rounded text-xs font-semibold">${item.status}</span></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function handleLogin(event) {
+      event.preventDefault();
+      const name = document.getElementById('userInput').value;
+      currentUserDivisi = document.getElementById('divisiInput').value;
+
+      document.getElementById('userBadge').innerText = `${name} (${currentUserDivisi})`;
+      document.getElementById('loginPage').classList.add('hidden');
+      document.getElementById('appDashboard').classList.remove('hidden');
+      document.getElementById('absensiNama').value = name;
+
+      // Cek Hak Akses Edit Jadwal Acara
+      const isAcaraOrInti = currentUserDivisi.includes('Divisi Acara') || currentUserDivisi.includes('Inti');
+      if (isAcaraOrInti) {
+        document.getElementById('formAcaraContainer').classList.remove('hidden');
+        document.getElementById('readOnlyNotice').classList.add('hidden');
+      } else {
+        document.getElementById('formAcaraContainer').classList.add('hidden');
+        document.getElementById('readOnlyNotice').classList.remove('hidden');
+      }
+    }
+
+    function handleLogout() {
+      document.getElementById('appDashboard').classList.add('hidden');
+      document.getElementById('loginPage').classList.remove('hidden');
+    }
+
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+      document.getElementById(tabId).classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('bg-slate-800', 'text-blue-400'));
+      document.getElementById('btn-' + tabId).classList.add('bg-slate-800', 'text-blue-400');
+    }
+
+    function addJadwal(event) {
+      event.preventDefault();
+      const hariNum = parseInt(document.getElementById('jadwalHari').value);
+      const tanggal = document.getElementById('jadwalTanggal').value;
+      const nama = document.getElementById('jadwalNama').value;
+      const ket = document.getElementById('jadwalKet').value;
+
+      // Cari indeks hari di dalam array 30 hari
+      const index = db.jadwal.findIndex(item => item.hari === hariNum);
+      if (index !== -1) {
+        db.jadwal[index] = {
+          hari: hariNum,
+          tanggal: tanggal,
+          nama: nama,
+          keterangan: ket
+        };
+      } else {
+        db.jadwal.push({
+          hari: hariNum,
+          tanggal: tanggal,
+          nama: nama,
+          keterangan: ket
+        });
+      }
+
+      localStorage.setItem('kkn_jadwal_30hari', JSON.stringify(db.jadwal));
+      renderAllTables();
+      event.target.reset();
+      alert(`Jadwal Acara Hari ke-${hariNum} berhasil diperbarui!`);
+    }
+
+    function recordAbsensi() {
+      const nama = document.getElementById('absensiNama').value;
+      const status = document.getElementById('absensiStatus').value;
+
+      if (!nama) {
+        alert("Masukkan nama mahasiswa!");
+        return;
+      }
+
+      const now = new Date();
+      const timeStr = `${now.toLocaleDateString('id-ID')} ${now.toLocaleTimeString('id-ID', {hour: '2-digit', minute:'2-digit'})}`;
+
+      const newItem = {
+        time: timeStr,
+        nama: nama,
+        status: status
+      };
+
+      db.absensi.unshift(newItem);
+      localStorage.setItem('kkn_absensi', JSON.stringify(db.absensi));
+      renderAllTables();
+    }
+
+    function exportToExcel(tableID, filename) {
+      const table = document.getElementById(tableID);
+      const wb = XLSX.utils.table_to_book(table, {sheet: "Sheet1"});
+      XLSX.writeFile(wb, `${filename}.xlsx`);
+    }
+  </script>
+</body>
+</html>
